@@ -1,0 +1,1082 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>The Sherwood Group · Housing Justice, Restored</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,300;1,9..144,400;1,9..144,500;1,9..144,600&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  :root {
+    --bg: #f4f0e6;
+    --bg-warm: #ebe3cf;
+    --ink: #0d1f14;
+    --ink-soft: #2a3a30;
+    --ink-mute: #5a6b60;
+    --forest-deep: #0a2818;
+    --forest: #134026;
+    --forest-bright: #1c5a35;
+    --emerald: #2f9e5e;
+    --gold: #e6b94a;
+    --gold-bright: #ffd66b;
+    --gold-deep: #b08410;
+    --copper: #d96a3b;
+    --copper-deep: #b14e22;
+    --plum: #5b2a4a;
+    --cream: #fcf8ed;
+    --rule: rgba(13,31,20,0.12);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.55;
+    overflow-x: hidden;
+  }
+  .display { font-family: 'Fraunces', Georgia, serif; font-optical-sizing: auto; font-variation-settings: 'opsz' 144; }
+  .serif { font-family: 'Fraunces', Georgia, serif; }
+  .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  #root { min-height: 100vh; }
+  a { color: inherit; }
+  button { font-family: inherit; cursor: pointer; }
+  input, select, textarea { font-family: inherit; }
+
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity .9s cubic-bezier(.2,.7,.2,1), transform .9s cubic-bezier(.2,.7,.2,1); }
+  .reveal.in { opacity: 1; transform: translateY(0); }
+
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  .marquee-track { animation: marquee 38s linear infinite; }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  .float { animation: float 5s ease-in-out infinite; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+    .reveal { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef } = React;
+
+// ─── Primitives ──────────────────────────────────────────────────────────
+function Container({ children, style = {}, narrow = false, wide = false }) {
+  return <div style={{ maxWidth: wide ? 1480 : narrow ? 940 : 1280, margin: '0 auto', padding: '0 clamp(20px, 4vw, 48px)', ...style }}>{children}</div>;
+}
+
+function Pill({ children, tone = 'gold' }) {
+  const tones = {
+    gold: { bg: 'rgba(230,185,74,0.16)', fg: 'var(--gold-deep)', dot: 'var(--gold)' },
+    forest: { bg: 'rgba(19,64,38,0.1)', fg: 'var(--forest)', dot: 'var(--forest-bright)' },
+    copper: { bg: 'rgba(217,106,59,0.14)', fg: 'var(--copper-deep)', dot: 'var(--copper)' },
+    cream: { bg: 'rgba(252,248,237,0.12)', fg: 'var(--gold-bright)', dot: 'var(--gold-bright)' },
+  };
+  const t = tones[tone];
+  return (
+    <span style={{
+      display: 'inline-flex', alignItems: 'center', gap: 10,
+      padding: '8px 14px', borderRadius: 999, background: t.bg, color: t.fg,
+      fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase', fontWeight: 600
+    }}>
+      <span style={{ width: 6, height: 6, borderRadius: 999, background: t.dot }} />
+      {children}
+    </span>
+  );
+}
+
+function Btn({ children, href, type, onClick, variant = 'primary', size = 'md', style = {} }) {
+  const sizes = { sm: { p: '12px 22px', fs: 12 }, md: { p: '16px 28px', fs: 13 }, lg: { p: '20px 36px', fs: 14 } };
+  const s = sizes[size];
+  const variants = {
+    primary: {
+      background: 'var(--ink)',
+      color: 'var(--cream)',
+      border: '1px solid var(--ink)',
+    },
+    gold: {
+      background: 'var(--gold)',
+      color: 'var(--ink)',
+      border: '1px solid var(--gold-deep)',
+    },
+    ghost: {
+      background: 'transparent',
+      color: 'var(--ink)',
+      border: '1px solid var(--ink)',
+    },
+    ghostLight: {
+      background: 'transparent',
+      color: 'var(--cream)',
+      border: '1px solid rgba(252,248,237,0.5)',
+    }
+  };
+  const base = {
+    ...variants[variant],
+    padding: s.p, fontSize: s.fs, fontWeight: 600, letterSpacing: '0.02em',
+    borderRadius: 999, fontFamily: 'inherit', textDecoration: 'none',
+    display: 'inline-flex', alignItems: 'center', gap: 10,
+    cursor: 'pointer', transition: 'transform .2s, box-shadow .2s, background .2s',
+    ...style
+  };
+  const enter = e => { e.currentTarget.style.transform = 'translateY(-2px)'; };
+  const leave = e => { e.currentTarget.style.transform = 'translateY(0)'; };
+  if (href) return <a href={href} style={base} onMouseEnter={enter} onMouseLeave={leave}>{children} <span aria-hidden>↗</span></a>;
+  return <button type={type} onClick={onClick} style={base} onMouseEnter={enter} onMouseLeave={leave}>{children} <span aria-hidden>↗</span></button>;
+}
+
+function Eyebrow({ children, light = false }) {
+  return (
+    <div style={{
+      fontSize: 11, letterSpacing: '0.32em', textTransform: 'uppercase',
+      color: light ? 'var(--gold-bright)' : 'var(--copper-deep)', fontWeight: 700,
+      display: 'inline-flex', alignItems: 'center', gap: 12
+    }}>
+      <span style={{ width: 24, height: 1, background: 'currentColor' }} />
+      {children}
+    </div>
+  );
+}
+
+function Display({ children, light = false, style = {} }) {
+  return (
+    <h2 className="display" style={{
+      fontSize: 'clamp(40px, 6vw, 84px)',
+      lineHeight: 0.96,
+      margin: 0,
+      fontWeight: 400,
+      letterSpacing: '-0.025em',
+      color: light ? 'var(--cream)' : 'var(--ink)',
+      textWrap: 'balance',
+      ...style
+    }}>{children}</h2>
+  );
+}
+
+// ─── Marquee ─────────────────────────────────────────────────────────────
+function Marquee({ items, tone = 'dark' }) {
+  const dark = tone === 'dark';
+  return (
+    <div style={{
+      background: dark ? 'var(--ink)' : 'var(--gold)',
+      color: dark ? 'var(--cream)' : 'var(--ink)',
+      borderTop: '1px solid var(--ink)', borderBottom: '1px solid var(--ink)',
+      overflow: 'hidden', position: 'relative'
+    }}>
+      <div className="marquee-track" style={{ display: 'flex', whiteSpace: 'nowrap', padding: '14px 0' }}>
+        {[...items, ...items].map((t, i) => (
+          <span key={i} style={{
+            display: 'inline-flex', alignItems: 'center', gap: 24, paddingRight: 48,
+            fontSize: 14, letterSpacing: '0.16em', textTransform: 'uppercase', fontWeight: 600
+          }}>
+            <span className="display" style={{ fontStyle: 'italic', fontWeight: 400, fontSize: 18, letterSpacing: '0.04em', textTransform: 'none', color: dark ? 'var(--gold)' : 'var(--forest-deep)' }}>✦</span>
+            {t}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── Announcement + Nav ──────────────────────────────────────────────────
+function AnnouncementBar() {
+  return (
+    <div style={{
+      background: 'var(--forest-deep)', color: 'var(--gold-bright)',
+      padding: '10px 24px', textAlign: 'center', fontSize: 11,
+      letterSpacing: '0.28em', textTransform: 'uppercase', fontWeight: 500,
+      display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 16, flexWrap: 'wrap'
+    }}>
+      <span className="serif" style={{ fontStyle: 'italic', fontSize: 13, letterSpacing: '0.12em', color: 'var(--gold)', textTransform: 'none' }}>Est. MMXXI</span>
+      <span style={{ opacity: 0.4 }}>✦</span>
+      <span>Housing Justice, Restored</span>
+      <span style={{ opacity: 0.4 }}>✦</span>
+      <span>Serving Homeowners Nationwide</span>
+    </div>
+  );
+}
+
+function Nav() {
+  const [scrolled, setScrolled] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  useEffect(() => {
+    const onS = () => setScrolled(window.scrollY > 30);
+    const onR = () => setMobile(window.innerWidth < 1000);
+    onS(); onR();
+    window.addEventListener('scroll', onS, { passive: true });
+    window.addEventListener('resize', onR);
+    return () => { window.removeEventListener('scroll', onS); window.removeEventListener('resize', onR); };
+  }, []);
+  const links = [
+    { l: 'About', h: '#about' },
+    { l: 'Recovery', h: '#chamber1' },
+    { l: 'Transitions', h: '#chamber2' },
+    { l: 'Commons', h: '#chamber3' },
+    { l: 'Eligibility', h: '#eligibility' },
+  ];
+  return (
+    <header id="top" style={{
+      position: 'sticky', top: 0, zIndex: 50,
+      background: scrolled ? 'rgba(244,240,230,0.88)' : 'transparent',
+      backdropFilter: scrolled ? 'blur(14px) saturate(1.2)' : 'none',
+      borderBottom: scrolled ? '1px solid var(--rule)' : '1px solid transparent',
+      transition: 'all .3s'
+    }}>
+      <Container wide style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        padding: scrolled ? '12px clamp(20px, 4vw, 48px)' : '18px clamp(20px, 4vw, 48px)',
+        transition: 'padding .3s'
+      }}>
+        <a href="#top" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none' }}>
+          <img src="assets/crest-clean.png" alt="" style={{ height: mobile ? 34 : 40 }} />
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+            <div className="display" style={{ fontSize: 12, fontStyle: 'italic', fontVariant: 'small-caps', letterSpacing: '0.18em', color: 'var(--gold-deep)', fontWeight: 500, lineHeight: 1, marginBottom: 5 }}>The</div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, whiteSpace: 'nowrap' }}>
+              <span className="display" style={{ fontSize: 19, fontWeight: 500, letterSpacing: '-0.01em', color: 'var(--ink)', lineHeight: 1 }}>Sherwood</span>
+              <span className="mono" style={{ fontSize: 9.5, letterSpacing: '0.32em', textTransform: 'uppercase', color: 'var(--gold-deep)', fontWeight: 500, lineHeight: 1 }}>Group</span>
+            </div>
+          </div>
+        </a>
+        {!mobile && (
+          <ul style={{ display: 'flex', listStyle: 'none', gap: 4, margin: 0, padding: 6, background: 'rgba(13,31,20,0.05)', borderRadius: 999 }}>
+            {links.map(l => (
+              <li key={l.h}>
+                <a href={l.h} style={{
+                  display: 'inline-block', padding: '8px 16px', fontSize: 13, color: 'var(--ink-soft)',
+                  textDecoration: 'none', fontWeight: 500, borderRadius: 999, transition: 'background .2s, color .2s'
+                }}
+                onMouseEnter={e => { e.currentTarget.style.background = 'var(--ink)'; e.currentTarget.style.color = 'var(--cream)'; }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--ink-soft)'; }}>
+                  {l.l}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          {!mobile && (
+            <a href="tel:2255550199" className="mono" style={{ fontSize: 13, textDecoration: 'none', color: 'var(--ink)', fontWeight: 500 }}>225 · 555 · 0199</a>
+          )}
+          <Btn href="#contact" variant="primary" size="sm">Begin Your Case</Btn>
+        </div>
+      </Container>
+    </header>
+  );
+}
+
+// ─── Opening-section background (cream) ─────────────────────────────────
+const OPENING_BG = { bg: 'var(--bg)', ink: 'var(--ink)', ruleHi: 'rgba(13,31,20,0.12)' };
+
+// ─── Hero ────────────────────────────────────────────────────────────────
+function Hero() {
+  const r = OPENING_BG;
+  const showGlow = true;
+  const isLight = r.ink === 'var(--ink)';
+  return (
+    <section style={{ position: 'relative', overflow: 'hidden', background: r.bg, color: r.ink, transition: 'background .4s, color .4s' }}>
+      {/* Big background glyph */}
+      {showGlow && (<>
+        <div aria-hidden style={{
+          position: 'absolute', top: '-8%', right: '-12%', width: '70vw', height: '120%',
+          background: 'radial-gradient(circle at 50% 40%, rgba(47,158,94,0.18) 0%, transparent 55%)',
+          pointerEvents: 'none'
+        }} />
+        <div aria-hidden style={{
+          position: 'absolute', bottom: '-30%', left: '-15%', width: '60vw', height: '100%',
+          background: 'radial-gradient(circle at 50% 50%, rgba(217,106,59,0.16) 0%, transparent 55%)',
+          pointerEvents: 'none'
+        }} />
+      </>)}
+
+      <Container wide style={{ position: 'relative', paddingTop: 'clamp(60px, 8vw, 110px)', paddingBottom: 'clamp(60px, 8vw, 100px)' }}>
+        <div style={{
+          display: 'grid', gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 1fr)',
+          gap: 'clamp(40px, 5vw, 80px)', alignItems: 'center'
+        }} className="hero-grid">
+          {/* Left */}
+          <div className="reveal" style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
+            <Pill tone="copper">A real estate &amp; surplus recovery firm</Pill>
+            <h1 className="display" style={{
+              fontSize: 'clamp(46px, 7.6vw, 116px)',
+              lineHeight: 0.92, margin: 0, fontWeight: 400, letterSpacing: '-0.035em', textWrap: 'balance'
+            }}>
+              Standing between the <em style={{ color: 'var(--copper)', fontWeight: 400 }}>hammer</em> of foreclosure &amp; the <em style={{ color: 'var(--forest-bright)', fontWeight: 400 }}>homes</em> of working families.
+            </h1>
+            <p style={{ fontSize: 'clamp(16px, 1.4vw, 19px)', lineHeight: 1.55, color: isLight ? 'var(--ink-soft)' : 'rgba(252,248,237,0.82)', margin: 0, maxWidth: '52ch', fontWeight: 400 }}>
+              A firm for homeowners the system has treated as an afterthought — recovering surplus foreclosure leaves behind, and holding the line before the gavel falls.
+            </p>
+            <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 8 }}>
+              <Btn href="#contact" variant={isLight ? 'primary' : 'gold'} size="lg">Begin Your Case</Btn>
+              <Btn href="#about" variant={isLight ? 'ghost' : 'ghostLight'} size="lg">Read the Doctrine</Btn>
+            </div>
+            <div style={{
+              marginTop: 28, paddingTop: 28, borderTop: '1px solid ' + r.ruleHi,
+              display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20
+            }}>
+              {[
+                { k: 'Founded', v: '2021' },
+                { k: 'Chambers', v: 'III' },
+                { k: 'Principal', v: 'Baton Rouge' }
+              ].map(x => (
+                <div key={x.k}>
+                  <div style={{ fontSize: 10, letterSpacing: '0.28em', textTransform: 'uppercase', color: isLight ? 'var(--ink-mute)' : 'rgba(252,248,237,0.55)', fontWeight: 600, marginBottom: 6 }}>{x.k}</div>
+                  <div className="display" style={{ fontSize: 22, fontWeight: 500, color: r.ink }}>{x.v}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Right — crest stage */}
+          <div className="reveal" style={{ position: 'relative', minHeight: 480, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            {/* Big circle bg */}
+            <div aria-hidden style={{
+              position: 'absolute', inset: 0,
+              background: 'radial-gradient(circle at 50% 50%, var(--forest-deep) 0%, var(--forest) 50%, transparent 75%)',
+              borderRadius: 999, transform: 'scale(0.92)'
+            }} />
+            <div aria-hidden style={{
+              position: 'absolute', inset: '8%',
+              borderRadius: 999, border: '1px dashed rgba(230,185,74,0.32)',
+            }} />
+            <div aria-hidden style={{
+              position: 'absolute', inset: '14%',
+              borderRadius: 999, border: '1px solid rgba(230,185,74,0.18)',
+            }} />
+            <img src="assets/crest-clean.png" alt="The Sherwood Group crest"
+                 className="float"
+                 style={{
+                   position: 'relative', zIndex: 2,
+                   width: 'min(82%, 460px)', filter: 'drop-shadow(0 30px 50px rgba(10,40,24,0.5))'
+                 }} />
+            {/* Floating chips */}
+            <div style={{
+              position: 'absolute', top: '8%', right: '6%', zIndex: 3,
+              background: 'var(--cream)', padding: '14px 18px', borderRadius: 16,
+              boxShadow: '0 18px 36px rgba(10,40,24,0.18)', maxWidth: 200
+            }}>
+              <div style={{ fontSize: 10, letterSpacing: '0.28em', textTransform: 'uppercase', color: 'var(--copper-deep)', fontWeight: 700, marginBottom: 6 }}>Motto</div>
+              <div className="display" style={{ fontSize: 19, fontStyle: 'italic', color: 'var(--ink)', fontWeight: 500 }}>Stabilitas et Spes</div>
+            </div>
+            <div style={{
+              position: 'absolute', bottom: '8%', left: '0%', zIndex: 3,
+              background: 'var(--gold)', color: 'var(--ink)', padding: '14px 18px', borderRadius: 16,
+              boxShadow: '0 18px 36px rgba(176,132,16,0.35)'
+            }}>
+              <div style={{ fontSize: 10, letterSpacing: '0.28em', textTransform: 'uppercase', fontWeight: 700, marginBottom: 6 }}>No Recovery</div>
+              <div className="display" style={{ fontSize: 22, fontWeight: 600 }}>No Fee.</div>
+            </div>
+          </div>
+        </div>
+      </Container>
+
+      <style>{`
+        @media (max-width: 880px) {
+          .hero-grid { grid-template-columns: 1fr !important; }
+        }
+      `}</style>
+    </section>
+  );
+}
+
+// ─── Three Chambers ─────────────────────────────────────────────────────
+function ChamberCard({ numeral, title, sub, body, href, color, bg }) {
+  return (
+    <article className="reveal" style={{
+      background: bg, color: 'var(--ink)',
+      borderRadius: 28, padding: 'clamp(28px, 3vw, 40px)',
+      display: 'flex', flexDirection: 'column', gap: 20,
+      position: 'relative', overflow: 'hidden',
+      transition: 'transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s'
+    }}
+    onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-6px)'; e.currentTarget.style.boxShadow = '0 30px 60px rgba(13,31,20,0.16)'; }}
+    onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = 'none'; }}>
+      <div aria-hidden className="display" style={{
+        position: 'absolute', top: -30, right: -10, fontSize: 240, fontWeight: 400,
+        color: color, opacity: 0.16, lineHeight: 1, fontStyle: 'italic'
+      }}>{numeral}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, position: 'relative' }}>
+        <span style={{
+          width: 40, height: 40, borderRadius: 999, background: color, color: 'var(--cream)',
+          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+          fontFamily: 'Fraunces, serif', fontWeight: 600, fontSize: 18
+        }}>{numeral}</span>
+        <span style={{ fontSize: 11, letterSpacing: '0.28em', textTransform: 'uppercase', color: 'var(--ink-mute)', fontWeight: 600 }}>Chamber {numeral}</span>
+      </div>
+      <h3 className="display" style={{
+        fontSize: 'clamp(28px, 3vw, 38px)', margin: 0, fontWeight: 500,
+        letterSpacing: '-0.02em', lineHeight: 1.05, position: 'relative'
+      }}>
+        {title} <em style={{ color: color, fontWeight: 400, display: 'block', fontSize: '0.7em' }}>{sub}</em>
+      </h3>
+      <p style={{ fontSize: 15, lineHeight: 1.65, color: 'var(--ink-soft)', margin: 0, flex: 1, position: 'relative' }}>{body}</p>
+      <a href={href} style={{
+        display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600,
+        color: color, textDecoration: 'none', position: 'relative', marginTop: 4
+      }}>Learn more <span>→</span></a>
+    </article>
+  );
+}
+
+function ThreeChambers() {
+  const r = OPENING_BG;
+  const isLight = r.ink === 'var(--ink)';
+  return (
+    <section style={{ padding: 'clamp(80px, 9vw, 140px) 0', background: r.bg, color: r.ink, transition: 'background .4s, color .4s' }}>
+      <Container>
+        <div className="reveal" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 40, marginBottom: 56, alignItems: 'end' }}>
+          <div>
+            <Eyebrow>The Three Chambers</Eyebrow>
+            <Display style={{ marginTop: 20, color: r.ink }}>
+              One firm, <em style={{ color: 'var(--emerald)', fontWeight: 400 }}>three points</em> of intervention.
+            </Display>
+          </div>
+          <p className="serif" style={{ fontSize: 'clamp(17px, 1.5vw, 21px)', fontStyle: 'italic', color: isLight ? 'var(--ink-soft)' : 'rgba(252,248,237,0.82)', lineHeight: 1.5, margin: 0, maxWidth: '40ch' }}>
+            Each chamber is a different stage of a single problem — money owed, a home in peril, or a household in need of one. The work is bounded by what we can do well.
+          </p>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 24 }}>
+          <ChamberCard
+            numeral="I" title="Sherwood Recovery." sub="Surplus & overage recovery."
+            href="#chamber1" color="var(--copper)" bg="var(--cream)"
+            body="When a property sells at auction for more than what was owed, the surplus belongs to the former owner. The county will not tell them it is there, and the clock does not stop running. Our work is to find the funds, prove standing, and return every dollar — on pure contingency." />
+          <ChamberCard
+            numeral="II" title="Sherwood Transitions." sub="Pre-foreclosure intervention."
+            href="#chamber2" color="var(--forest-bright)" bg="#e8e1ce"
+            body="When foreclosure is filed but the home is not yet lost, there are two paths out — a loan assumption that rehabilitates the credit file, or an expedited sale that clears the debt at closing with cash in hand. For qualifying families, both paths end in relief. The work is selecting the right one with the household, not for them." />
+          <ChamberCard
+            numeral="III" title="Sherwood Commons." sub="Partnerships & placement."
+            href="#chamber3" color="var(--gold-deep)" bg="var(--cream)"
+            body="For families who need a home. The firm owns and manages residential property throughout its service area and places tenants through two standing programs — the Housing Choice Voucher (Section 8) and Habitat for Humanity referrals. Applications are reviewed by the firm directly, and every lease is signed with the household." />
+        </div>
+      </Container>
+    </section>
+  );
+}
+
+// ─── By the Numbers (dark, vibrant) ──────────────────────────────────────
+function NumberBlock({ value, label, isPlaceholder, accent }) {
+  return (
+    <div className="reveal" style={{ position: 'relative' }}>
+      <div className="display" style={{
+        fontSize: 'clamp(64px, 9vw, 140px)', fontWeight: 400,
+        lineHeight: 0.9, letterSpacing: '-0.04em',
+        color: 'var(--cream)',
+        background: isPlaceholder ? 'none' : `linear-gradient(180deg, ${accent} 0%, var(--cream) 100%)`,
+        WebkitBackgroundClip: isPlaceholder ? 'unset' : 'text',
+        WebkitTextFillColor: isPlaceholder ? 'unset' : 'transparent',
+        backgroundClip: isPlaceholder ? 'unset' : 'text'
+      }}>{value}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 18 }}>
+        <div style={{ fontSize: 12, letterSpacing: '0.28em', textTransform: 'uppercase', color: 'rgba(252,248,237,0.7)', fontWeight: 600 }}>{label}</div>
+        {isPlaceholder && (
+          <span className="mono" style={{
+            fontSize: 9.5, letterSpacing: '0.3em', textTransform: 'uppercase',
+            color: 'var(--gold-bright)', fontWeight: 600,
+            border: '1px solid var(--gold)', padding: '3px 8px', borderRadius: 4
+          }}>TBD</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ByTheNumbers() {
+  return (
+    <section style={{
+      padding: 'clamp(90px, 11vw, 160px) 0',
+      background: 'linear-gradient(180deg, rgba(13,31,20,0.78) 0%, rgba(10,40,24,0.85) 100%), url("assets/portrait-bg.jpg") center/cover no-repeat, var(--ink)',
+      color: 'var(--cream)',
+      position: 'relative', overflow: 'hidden'
+    }}>
+      <div aria-hidden style={{
+        position: 'absolute', top: '20%', right: '-10%', width: 600, height: 600,
+        background: 'radial-gradient(circle, rgba(47,158,94,0.22) 0%, transparent 70%)'
+      }} />
+      <Container style={{ position: 'relative' }}>
+        <div className="reveal" style={{ marginBottom: 80, maxWidth: 720 }}>
+          <Eyebrow light>By the Numbers</Eyebrow>
+          <Display light style={{ marginTop: 20 }}>
+            The record, <em style={{ color: 'var(--gold)', fontWeight: 400 }}>in figures.</em>
+          </Display>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'clamp(40px, 5vw, 80px)' }}>
+          <NumberBlock value="$14.2M" label="Surplus Recovered" isPlaceholder accent="var(--gold-bright)" />
+          <NumberBlock value="862" label="Families Served" isPlaceholder accent="var(--emerald)" />
+          <NumberBlock value="47" label="Counties Covered" isPlaceholder accent="var(--copper)" />
+          <NumberBlock value="2021" label="Year Established" accent="var(--gold-bright)" />
+        </div>
+      </Container>
+    </section>
+  );
+}
+
+// ─── Doctrine quote ─────────────────────────────────────────────────────
+function DoctrineQuote() {
+  return (
+    <section style={{
+      background: 'linear-gradient(180deg, rgba(8,28,18,0.55) 0%, rgba(8,28,18,0.7) 100%), url("assets/damask-stags.jpg") center/cover no-repeat, var(--forest-deep)',
+      color: 'var(--cream)', padding: 'clamp(80px, 10vw, 140px) 0', position: 'relative', overflow: 'hidden'
+    }}>
+      {/* corner vignettes */}
+      <div aria-hidden style={{
+        position: 'absolute', inset: 0,
+        background: 'radial-gradient(ellipse at 50% 50%, transparent 30%, rgba(8,28,18,0.55) 100%)',
+        pointerEvents: 'none'
+      }} />
+      <div aria-hidden className="display" style={{
+        position: 'absolute', top: -40, left: 24, fontSize: 'clamp(220px, 30vw, 480px)',
+        color: 'rgba(230,185,74,0.16)', lineHeight: 1, fontWeight: 400, fontStyle: 'italic', pointerEvents: 'none'
+      }}>“</div>
+      <Container narrow style={{ position: 'relative' }}>
+        <div className="reveal" style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 36 }}>
+          <Pill tone="cream">The Sherwood Doctrine</Pill>
+          <blockquote className="display" style={{
+            fontSize: 'clamp(32px, 4.4vw, 60px)', fontStyle: 'italic',
+            fontWeight: 400, lineHeight: 1.15, margin: 0, letterSpacing: '-0.02em',
+            maxWidth: '24ch', textWrap: 'balance', color: 'var(--cream)',
+            textShadow: '0 2px 24px rgba(0,0,0,0.4)'
+          }}>
+            That which is taken unjustly shall be restored in equal measure; that which stands in peril, we are bound to preserve.
+          </blockquote>
+          <div style={{ fontSize: 11, letterSpacing: '0.4em', textTransform: 'uppercase', color: 'var(--gold-bright)', fontWeight: 700 }}>— The Sherwood Doctrine</div>
+        </div>
+      </Container>
+    </section>
+  );
+}
+
+// ─── About ──────────────────────────────────────────────────────────────
+function AboutCol({ eyebrow, heading, paragraphs, accent }) {
+  return (
+    <div className="reveal" style={{
+      padding: 'clamp(28px, 3.5vw, 48px)', borderRadius: 28,
+      background: 'var(--cream)', display: 'flex', flexDirection: 'column', gap: 20,
+      borderTop: `4px solid ${accent}`
+    }}>
+      <div className="display" style={{ fontSize: 18, fontStyle: 'italic', color: accent, fontWeight: 500, letterSpacing: '0.02em' }}>{eyebrow}</div>
+      <h3 className="display" style={{
+        fontSize: 'clamp(28px, 3.2vw, 42px)', margin: 0, fontWeight: 500,
+        letterSpacing: '-0.022em', lineHeight: 1.05, textWrap: 'pretty'
+      }}>{heading}</h3>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        {paragraphs.map((p, i) => <p key={i} style={{ fontSize: 15.5, lineHeight: 1.7, color: 'var(--ink-soft)', margin: 0 }}>{p}</p>)}
+      </div>
+    </div>
+  );
+}
+
+function AboutPreview() {
+  const r = OPENING_BG;
+  const isLight = r.ink === 'var(--ink)';
+  return (
+    <section id="about" style={{ padding: 'clamp(80px, 9vw, 140px) 0', background: r.bg, color: r.ink, transition: 'background .4s, color .4s' }}>
+      <Container>
+        <div className="reveal" style={{ marginBottom: 56, maxWidth: 760 }}>
+          <Eyebrow>The Doctrine</Eyebrow>
+          <Display style={{ marginTop: 20, color: r.ink }}>
+            Two principles. <em style={{ color: 'var(--emerald)', fontWeight: 400 }}>One floor.</em>
+          </Display>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 24 }}>
+          <AboutCol
+            eyebrow="Stabilitas"
+            heading="Stability as a right, not a reward."
+            accent="var(--forest-bright)"
+            paragraphs={[
+              `The firm was built on a plain premise — that a family's home is the ground beneath every other ambition, and that ground cannot be treated as an asset class by the institutions that stand above it. Stability is not a condition a family earns and then defends alone. It is the floor the law is supposed to hold under them.`,
+              `Our work, in every chamber, is the defense of that floor. Sometimes that means returning money a county never told the homeowner was theirs. Sometimes it means arriving the week before the auction and buying back the time a family needs. Sometimes it means walking a client to the door of a housing authority we have worked alongside for decades.`
+            ]}
+          />
+          <AboutCol
+            eyebrow="Spes"
+            heading="Hope as a discipline, not a promise."
+            accent="var(--copper)"
+            paragraphs={[
+              `Hope is the harder of the two. A firm can promise stability because stability has mechanics — filings, cures, assumptions, settlements. Hope has no mechanics. What it has is patience, and the refusal to tell a family the matter is closed until every pathway has actually been walked.`,
+              `We do not traffic in reassurance. Our clients arrive at the firm already having been reassured by several people who were wrong. What we offer instead is attention — the kind that was once the baseline of serious work and has become, increasingly, a thing that must be chosen on purpose.`
+            ]}
+          />
+        </div>
+      </Container>
+    </section>
+  );
+}
+
+// ─── Chamber I (Recovery) ───────────────────────────────────────────────
+function ChamberOne() {
+  const paragraphs = [
+    `Every matter in Chamber I proceeds on a pure contingency basis. A family that has already lost a home will not be asked to pay a retainer to recover what was always theirs. The firm advances the cost of the case — the filing, the title research, the certified mail, the court appearances — and is made whole only if, and when, funds are returned to the client.`,
+    `When recovery is successful, the firm's fee is a fixed percentage of what the client receives, settled at the close of the matter and disclosed in writing before the engagement is signed. When recovery is not possible — because standing cannot be established, because the funds have already been escheated beyond our reach, because the statute has closed — the client owes nothing. Not a dollar in costs, not an hour of time.`,
+    `The structure reflects a settled position of the firm. Surplus recovery is not a service to be sold to homeowners. It is money the law already assigned to them, held by a public body that is under no obligation to find them first. The firm's role is to close that distance, and the firm's fee is what it costs to do so.`,
+    `No recovery, no fee. The phrase is plain because the position is plain. A family who has already lost a home will not be asked to pay to recover what was already theirs.`
+  ];
+  return (
+    <section id="chamber1" style={{
+      background: 'linear-gradient(135deg, rgba(177,78,34,0.55) 0%, rgba(217,106,59,0.4) 50%, rgba(120,42,12,0.7) 100%), url("assets/portrait-bg.jpg") center/cover no-repeat, var(--copper)',
+      color: 'var(--cream)', padding: 'clamp(80px, 9vw, 140px) 0', position: 'relative', overflow: 'hidden'
+    }}>
+      <div aria-hidden className="display" style={{
+        position: 'absolute', top: 'clamp(20px, 4vw, 80px)', right: 'clamp(20px, 4vw, 80px)', fontSize: 'clamp(160px, 22vw, 360px)',
+        color: 'rgba(252,248,237,0.12)', fontStyle: 'italic', lineHeight: 0.85, fontWeight: 400, pointerEvents: 'none'
+      }}>I</div>
+      <Container style={{ position: 'relative' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 380px) 1fr', gap: 'clamp(40px, 6vw, 100px)' }} className="c1-grid">
+          <div className="reveal" style={{ position: 'sticky', top: 110, alignSelf: 'start' }}>
+            <Pill tone="cream">Chamber I · Sherwood Recovery</Pill>
+            <h2 className="display" style={{
+              fontSize: 'clamp(48px, 6.5vw, 96px)', margin: '24px 0 24px 0', fontWeight: 400,
+              lineHeight: 0.92, letterSpacing: '-0.03em', color: 'var(--cream)'
+            }}>
+              No Recovery.<br /><em style={{ color: 'var(--gold-bright)', fontWeight: 400 }}>No Fee.</em>
+            </h2>
+            <Btn href="#contact" variant="gold" size="md">Inquire About Chamber I</Btn>
+          </div>
+          <div className="reveal" style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+            {paragraphs.map((p, i) => (
+              <p key={i} style={{ fontSize: 17, lineHeight: 1.7, color: 'rgba(252,248,237,0.92)', margin: 0 }}>{p}</p>
+            ))}
+          </div>
+        </div>
+      </Container>
+      <style>{`@media (max-width: 880px){ .c1-grid { grid-template-columns: 1fr !important; } .c1-grid > div:first-child { position: relative !important; top: 0 !important; } }`}</style>
+    </section>
+  );
+}
+
+// ─── Chamber II (Transitions) ───────────────────────────────────────────
+function MethodStep({ numeral, title, body }) {
+  return (
+    <div className="reveal" style={{
+      display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 28,
+      padding: '28px 0', borderBottom: '1px solid rgba(252,248,237,0.16)', alignItems: 'flex-start'
+    }}>
+      <div className="display" style={{
+        fontSize: 56, fontWeight: 400, color: 'var(--gold-bright)', lineHeight: 1, fontStyle: 'italic',
+        minWidth: 80, letterSpacing: '-0.01em'
+      }}>{numeral}</div>
+      <div>
+        <h4 className="display" style={{ fontSize: 24, margin: '0 0 10px 0', fontWeight: 500, color: 'var(--cream)', letterSpacing: '-0.012em' }}>{title}</h4>
+        <p style={{ fontSize: 15.5, lineHeight: 1.7, color: 'rgba(252,248,237,0.78)', margin: 0 }}>{body}</p>
+      </div>
+    </div>
+  );
+}
+
+function PathwayCard({ letter, title, sub, body, tradeOff, accent, bg }) {
+  return (
+    <article className="reveal" style={{
+      background: bg, color: 'var(--ink)',
+      borderRadius: 28, padding: 'clamp(28px, 3vw, 44px)',
+      display: 'flex', flexDirection: 'column', gap: 22, position: 'relative', overflow: 'hidden'
+    }}>
+      <div aria-hidden className="display" style={{ position: 'absolute', top: -20, right: 20, fontSize: 200, fontWeight: 400, color: accent, opacity: 0.14, lineHeight: 1, fontStyle: 'italic' }}>{letter}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, position: 'relative' }}>
+        <span style={{ width: 48, height: 48, borderRadius: 999, background: accent, color: 'var(--cream)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Fraunces, serif', fontWeight: 500, fontSize: 22, fontStyle: 'italic' }}>{letter}</span>
+        <span style={{ fontSize: 11, letterSpacing: '0.28em', textTransform: 'uppercase', color: 'var(--ink-mute)', fontWeight: 600 }}>Pathway {letter}</span>
+      </div>
+      <div style={{ position: 'relative' }}>
+        <h4 className="display" style={{ fontSize: 'clamp(26px, 2.4vw, 34px)', margin: 0, fontWeight: 500, letterSpacing: '-0.018em', lineHeight: 1.05 }}>{title}</h4>
+        <div className="display" style={{ fontSize: 17, fontStyle: 'italic', color: accent, marginTop: 8, fontWeight: 500 }}>{sub}</div>
+      </div>
+      <p style={{ fontSize: 15, lineHeight: 1.7, color: 'var(--ink-soft)', margin: 0, position: 'relative' }}>{body}</p>
+      <div style={{ background: 'rgba(13,31,20,0.04)', borderRadius: 16, padding: '22px 24px', position: 'relative' }}>
+        <div style={{ fontSize: 10, letterSpacing: '0.34em', textTransform: 'uppercase', color: accent, fontWeight: 700, marginBottom: 12 }}>The Trade-Off</div>
+        <p style={{ fontSize: 14.5, lineHeight: 1.7, color: 'var(--ink-soft)', margin: 0 }}>{tradeOff}</p>
+      </div>
+    </article>
+  );
+}
+
+function ChamberTwo() {
+  return (
+    <section id="chamber2" style={{
+      background: 'linear-gradient(180deg, rgba(10,40,24,0.85) 0%, rgba(10,40,24,0.95) 100%), url("assets/portrait-bg.jpg") center/cover no-repeat, var(--forest-deep)',
+      color: 'var(--cream)', padding: 'clamp(80px, 9vw, 140px) 0', position: 'relative', overflow: 'hidden'
+    }}>
+      <div aria-hidden style={{ position: 'absolute', top: -200, left: -200, width: 700, height: 700, background: 'radial-gradient(circle, rgba(47,158,94,0.25) 0%, transparent 60%)' }} />
+      <Container style={{ position: 'relative' }}>
+        <div className="reveal" style={{ marginBottom: 48, maxWidth: 820 }}>
+          <Pill tone="cream">Chamber II · Sherwood Transitions</Pill>
+          <Display light style={{ marginTop: 24 }}>
+            The Sherwood <em style={{ color: 'var(--gold-bright)', fontWeight: 400 }}>Method.</em>
+          </Display>
+          <p className="serif" style={{ fontSize: 'clamp(17px, 1.5vw, 21px)', fontStyle: 'italic', lineHeight: 1.5, color: 'rgba(252,248,237,0.82)', marginTop: 24, maxWidth: '60ch' }}>
+            Before the auction, before the notice period closes, before the family is treated as a case file instead of a household — the Method is four moves, each one taken deliberately, in order.
+          </p>
+        </div>
+        <div style={{ marginBottom: 96, maxWidth: 880 }}>
+          <MethodStep numeral="I" title="Intake & Standing." body="We establish who the client is, what they own, what is owed, and whether the firm can stand for them under applicable state law." />
+          <MethodStep numeral="II" title="Halt the Clock." body="Foreclosure runs on a calendar. Our first act is to stop it — through payoff of arrears, direct negotiation with the servicer, or in some matters a letter of intent sufficient to pause the proceeding — buying the household the weeks it takes to execute either path cleanly rather than in panic." />
+          <MethodStep numeral="III" title="Pathway Selection." body="One of two pathways will fit the client's position. The selection is made with the household, not for them — credit rehabilitation on one side, cash in hand on the other." />
+          <MethodStep numeral="IV" title="Execution & Close." body="The pathway is executed — documents prepared, signatures witnessed, recordings filed — and the matter is closed only when the client has written confirmation." />
+        </div>
+        <div className="reveal" style={{ marginBottom: 48, maxWidth: 760 }}>
+          <Eyebrow light>The Two Pathways</Eyebrow>
+          <Display light style={{ marginTop: 20 }}>
+            Two honest options. <em style={{ color: 'var(--emerald)', fontWeight: 400 }}>One chosen with the household.</em>
+          </Display>
+          <p style={{ fontSize: 16, lineHeight: 1.65, color: 'rgba(252,248,237,0.82)', marginTop: 20, maxWidth: '58ch' }}>
+            Every qualifying client leaves debt-free. What differs between the two paths is the form of the relief — credit restored over time, or cash settled at the table.
+          </p>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 24, marginBottom: 56 }}>
+          <PathwayCard
+            letter="A" title="Loan Assumption."
+            sub="Credit rehabilitated. Debt cleared at transfer."
+            accent="var(--forest-bright)" bg="var(--cream)"
+            body="The firm assumes the existing mortgage directly. The note moves from the client to the Sherwood Group, the property transfers with it, and the foreclosure proceeding is closed. The client leaves the matter debt-free. The credit file — spared the foreclosure mark — rehabilitates over time as reporting is corrected and normal credit activity resumes."
+            tradeOff="The client does not walk away with significant cash. The equity in the home moves with the property, not with the household. This is the path for families whose priority is the credit standing itself — the ability to re-enter the housing market, to finance a vehicle, to rebuild on clean ground rather than fight uphill from a damaged record for years."
+          />
+          <PathwayCard
+            letter="B" title="Expedited Sale."
+            sub="Cash in hand. Debt cleared at closing."
+            accent="var(--copper-deep)" bg="#f1e9d3"
+            body="The home sells on an accelerated timeline — often below full retail in exchange for closing speed — and the net proceeds clear the outstanding debt at the settlement table. Whatever equity remains after debt, fees, and costs goes to the client as a single lump sum on the day of close."
+            tradeOff="The foreclosure damage already done to the credit file is not undone by this path. The client walks away debt-free and with cash, but the credit rehabilitation that follows is measured in years, not months, and is the client's to carry. This is the path for families who need the relief now, in a form they can use."
+          />
+        </div>
+        <p className="display reveal" style={{ fontSize: 'clamp(20px, 2.4vw, 30px)', fontStyle: 'italic', color: 'var(--gold-bright)', textAlign: 'center', maxWidth: '52ch', margin: '0 auto', lineHeight: 1.3, fontWeight: 400, letterSpacing: '-0.012em' }}>
+          The selection is never made for a client. It is made with them, after the facts are on the table and the trade-off is understood in plain terms.
+        </p>
+      </Container>
+    </section>
+  );
+}
+
+// ─── Chamber III (Commons) ──────────────────────────────────────────────
+function CommonsCard({ numeral, title, sub, body, notTitle, notBody, accent, bg }) {
+  return (
+    <article className="reveal" style={{
+      background: bg, borderRadius: 28, padding: 'clamp(28px, 3vw, 44px)',
+      display: 'flex', flexDirection: 'column', gap: 22, position: 'relative', overflow: 'hidden'
+    }}>
+      <div aria-hidden className="display" style={{ position: 'absolute', top: -10, right: 24, fontSize: 200, color: accent, opacity: 0.14, fontStyle: 'italic', lineHeight: 1 }}>{numeral}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, position: 'relative' }}>
+        <span style={{ width: 44, height: 44, borderRadius: 999, background: accent, color: 'var(--cream)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Fraunces, serif', fontWeight: 500, fontSize: 18 }}>{numeral}</span>
+        <span style={{ fontSize: 11, letterSpacing: '0.28em', textTransform: 'uppercase', color: 'var(--ink-mute)', fontWeight: 600 }}>Program {numeral}</span>
+      </div>
+      <div style={{ position: 'relative' }}>
+        <h4 className="display" style={{ fontSize: 'clamp(24px, 2.4vw, 32px)', margin: 0, fontWeight: 500, letterSpacing: '-0.015em', lineHeight: 1.1 }}>{title}</h4>
+        <div className="display" style={{ fontSize: 16, fontStyle: 'italic', color: accent, marginTop: 8, fontWeight: 500 }}>{sub}</div>
+      </div>
+      <p style={{ fontSize: 15, lineHeight: 1.7, color: 'var(--ink-soft)', margin: 0, position: 'relative' }}>{body}</p>
+      <div style={{ background: 'rgba(13,31,20,0.05)', borderRadius: 16, padding: '22px 24px', position: 'relative' }}>
+        <div style={{ fontSize: 10, letterSpacing: '0.34em', textTransform: 'uppercase', color: accent, fontWeight: 700, marginBottom: 12 }}>{notTitle}</div>
+        <p style={{ fontSize: 14.5, lineHeight: 1.7, color: 'var(--ink-soft)', margin: 0 }}>{notBody}</p>
+      </div>
+    </article>
+  );
+}
+
+function ChamberThree() {
+  return (
+    <section id="chamber3" style={{ padding: 'clamp(80px, 9vw, 140px) 0', background: 'var(--bg-warm)' }}>
+      <Container>
+        <div className="reveal" style={{ marginBottom: 56, maxWidth: 820 }}>
+          <Pill tone="forest">Chamber III · Sherwood Commons</Pill>
+          <Display style={{ marginTop: 24 }}>
+            Homes held, <em style={{ color: 'var(--gold-deep)', fontWeight: 400 }}>keys handed.</em>
+          </Display>
+          <p style={{ fontSize: 'clamp(16px, 1.4vw, 19px)', lineHeight: 1.65, color: 'var(--ink-soft)', marginTop: 20, maxWidth: '60ch' }}>
+            The firm owns and manages residential property throughout its service area. Chamber III is the side of the house that turns those units into homes — placing tenants through two standing programs, reviewing applications ourselves, and signing leases directly with the family.
+          </p>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 24, marginBottom: 48 }}>
+          <CommonsCard
+            numeral="I" title="Housing Choice Voucher." sub="Section 8 rentals, approvals made here."
+            accent="var(--emerald)" bg="var(--cream)"
+            body="The firm accepts the federal Housing Choice Voucher — commonly called Section 8 — on units whose bedroom count and rent line up with the voucher's fair-market limits. Applicants come to us with a voucher already in hand from their local housing authority. We review the application, verify the file, approve placement directly, and sign a standard lease with the family."
+            notTitle="What We Do Not"
+            notBody="We do not help applicants obtain a voucher, move one between jurisdictions, or pursue disputes with the issuing housing authority. Those are matters for the local authority itself. Our role begins the day a voucher is in hand and a home is needed for it."
+          />
+          <CommonsCard
+            numeral="II" title="Habitat for Humanity." sub="Referrals accepted, leases placed."
+            accent="var(--copper-deep)" bg="var(--cream)"
+            body="The firm accepts tenant referrals from Habitat for Humanity chapters in its service area. Families working through Habitat's homeownership pipeline — between phases, awaiting placement, or needing a transition home — are referred to us by their chapter. We review the referral on its own terms and sign a standard lease, coordinated with the referring chapter."
+            notTitle="What We Do Not"
+            notBody="We are not a Habitat affiliate. We do not build homes, run volunteer crews, or administer Habitat's homebuyer education. Our role is narrower and plainer: to make a unit of ours available when a Habitat family needs somewhere to live."
+          />
+        </div>
+        <p className="display reveal" style={{ fontSize: 'clamp(20px, 2.2vw, 28px)', fontStyle: 'italic', color: 'var(--ink)', textAlign: 'center', maxWidth: '60ch', margin: '0 auto', lineHeight: 1.3, fontWeight: 400, letterSpacing: '-0.012em' }}>
+          The firm is the landlord on these units — not an advocate, not an intermediary, not a case manager. Every lease is a direct agreement between the household and the Sherwood Group.
+        </p>
+      </Container>
+    </section>
+  );
+}
+
+// ─── Eligibility ────────────────────────────────────────────────────────
+const STATES = ['Louisiana','Texas','Mississippi','Alabama','Georgia','Florida','Tennessee','Arkansas','Oklahoma','Other'];
+const SALE_TYPES = ['Tax Sale','Mortgage Foreclosure','HOA / Condo Foreclosure','Other'];
+const PROPERTY_TYPES = ['Single Family','Multifamily','Commercial','Land'];
+const fmtCurrency = (n) => '$' + n.toLocaleString('en-US', { maximumFractionDigits: 0 });
+
+const fldStyle = {
+  width: '100%', padding: '14px 16px', fontSize: 15, background: 'var(--cream)', color: 'var(--ink)',
+  border: '1px solid rgba(13,31,20,0.18)', fontFamily: 'inherit', outline: 'none', borderRadius: 12
+};
+
+function FldLabel({ children, optional }) {
+  return (
+    <div style={{ fontSize: 11, letterSpacing: '0.22em', textTransform: 'uppercase', color: 'var(--ink-soft)', fontWeight: 700, marginBottom: 10 }}>
+      {children}{optional && <span style={{ marginLeft: 8, color: 'var(--ink-mute)', fontStyle: 'italic', textTransform: 'none', letterSpacing: '0.04em', fontWeight: 500 }}>optional</span>}
+    </div>
+  );
+}
+
+function Eligibility() {
+  const [form, setForm] = useState({ state: '', county: '', year: '', saleType: '', address: '', propertyType: '' });
+  const [result, setResult] = useState(null);
+  const resultRef = useRef(null);
+  const update = (k, v) => setForm(f => ({ ...f, [k]: v }));
+  const onSubmit = (e) => {
+    e.preventDefault();
+    const cur = new Date().getFullYear();
+    const y = parseInt(form.year, 10);
+    if (!y || isNaN(y)) return;
+    const yearsAgo = cur - y;
+    let tier;
+    if (yearsAgo < 0) tier = { label: 'Year Not Yet Arrived', tone: 'warn', body: 'The sale year you entered is in the future. Please confirm the date of the auction or tax sale and resubmit.' };
+    else if (yearsAgo <= 1) tier = { label: 'Recent Sale — Priority Intake', tone: 'priority', body: 'Your matter falls within the most actionable recovery window. Funds are typically still held by the county or a state unclaimed-property office, and the claim procedure is at its most straightforward. We recommend bringing this matter to intake within the next thirty days.' };
+    else if (yearsAgo <= 3) tier = { label: 'Standard Recovery Window', tone: 'good', body: 'Your matter falls within the standard recovery window observed in most jurisdictions. Funds may have moved from the county treasurer to a state unclaimed-property account, which adds procedural steps but does not affect your standing as the rightful claimant.' };
+    else if (yearsAgo <= 5) tier = { label: 'Extended Window — Case Review Required', tone: 'review', body: 'Your matter sits toward the outer edge of standard recovery windows. Some jurisdictions maintain a five-year statute; others run longer. A case review will confirm standing before we open a file.' };
+    else tier = { label: 'Statute May Limit — Consultation Needed', tone: 'limit', body: 'Your matter may fall outside the statutory recovery period in some jurisdictions. This does not automatically bar recovery — several states maintain no statute of limitations on surplus claims by the rightful owner — but a consultation is required before we can advise on standing.' };
+    setResult({ tier, yearsAgo });
+    setTimeout(() => { if (resultRef.current) resultRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 100);
+  };
+  const toneColor = (t) => ({ priority: 'var(--emerald)', good: 'var(--gold-deep)', review: 'var(--copper)', warn: 'var(--copper-deep)', limit: 'var(--plum)' }[t]);
+  return (
+    <section id="eligibility" style={{ padding: 'clamp(80px, 9vw, 140px) 0', background: 'var(--bg)' }}>
+      <Container narrow>
+        <div className="reveal" style={{ marginBottom: 48, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20 }}>
+          <Eyebrow>Eligibility Assessment</Eyebrow>
+          <Display>
+            Begin with the <em style={{ color: 'var(--copper)', fontWeight: 400 }}>record.</em>
+          </Display>
+          <p style={{ fontSize: 'clamp(16px, 1.4vw, 19px)', lineHeight: 1.6, color: 'var(--ink-soft)', maxWidth: '54ch', margin: 0 }}>
+            A brief assessment — the jurisdiction, the year of sale, the basic facts — is sufficient to give you a first reading on where your matter sits in the recovery window. The result below is preliminary, not legal advice.
+          </p>
+        </div>
+        <form onSubmit={onSubmit} className="reveal" style={{
+          background: 'var(--cream)', padding: 'clamp(28px, 3.5vw, 48px)', borderRadius: 28,
+          display: 'grid', gap: 22, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          boxShadow: '0 30px 60px rgba(13,31,20,0.08)'
+        }}>
+          <div><FldLabel>State</FldLabel><select required value={form.state} onChange={e=>update('state',e.target.value)} style={fldStyle}><option value="">— select —</option>{STATES.map(s=><option key={s}>{s}</option>)}</select></div>
+          <div><FldLabel>County or Parish</FldLabel><input required value={form.county} onChange={e=>update('county',e.target.value)} style={fldStyle} placeholder="East Baton Rouge" /></div>
+          <div><FldLabel>Year of Sale</FldLabel><input type="number" min="1980" max="2030" required value={form.year} onChange={e=>update('year',e.target.value)} style={fldStyle} placeholder="2024" /></div>
+          <div><FldLabel>Sale Type</FldLabel><select required value={form.saleType} onChange={e=>update('saleType',e.target.value)} style={fldStyle}><option value="">— select —</option>{SALE_TYPES.map(s=><option key={s}>{s}</option>)}</select></div>
+          <div style={{ gridColumn: '1 / -1' }}><FldLabel>Property Address</FldLabel><input required value={form.address} onChange={e=>update('address',e.target.value)} style={fldStyle} placeholder="123 Main Street, City, State ZIP" /></div>
+          <div><FldLabel>Property Type</FldLabel><select required value={form.propertyType} onChange={e=>update('propertyType',e.target.value)} style={fldStyle}><option value="">— select —</option>{PROPERTY_TYPES.map(p=><option key={p}>{p}</option>)}</select></div>
+          <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end' }}><Btn type="submit" variant="primary" size="md">Assess Eligibility</Btn></div>
+        </form>
+        {result && (
+          <div ref={resultRef} style={{
+            marginTop: 28, background: 'var(--cream)', borderRadius: 28,
+            padding: 'clamp(28px, 3.5vw, 48px)', borderLeft: `6px solid ${toneColor(result.tier.tone)}`,
+            boxShadow: '0 30px 60px rgba(13,31,20,0.08)'
+          }}>
+            <div style={{ fontSize: 11, letterSpacing: '0.28em', textTransform: 'uppercase', color: 'var(--ink-mute)', fontWeight: 700, marginBottom: 14 }}>Preliminary Reading</div>
+            <h3 className="display" style={{ fontSize: 'clamp(28px, 3.4vw, 42px)', margin: 0, fontWeight: 500, letterSpacing: '-0.02em', lineHeight: 1.1, color: toneColor(result.tier.tone) }}>{result.tier.label}</h3>
+            <p style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--ink-soft)', marginTop: 20, marginBottom: 0 }}>{result.tier.body}</p>
+            <div style={{ marginTop: 28 }}><a href="#contact" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600, color: 'var(--ink)', textDecoration: 'none', borderBottom: '2px solid var(--gold)' }}>Bring this matter to intake →</a></div>
+          </div>
+        )}
+      </Container>
+    </section>
+  );
+}
+
+// ─── Contact ────────────────────────────────────────────────────────────
+const MATTER_TYPES = ['Tax surplus recovery (post-sale)','Pre-foreclosure — loan assumption','Pre-foreclosure — expedited sale','Pre-foreclosure — not sure which path','Section 8 rental — voucher in hand','Habitat for Humanity — referral inquiry','General inquiry'];
+const URGENCY = ['Immediate — auction within 30 days','Within 30 days','Within 90 days','Informational / not time-sensitive'];
+
+const cFld = {
+  width: '100%', padding: '14px 16px', fontSize: 15,
+  background: 'rgba(252,248,237,0.06)', color: 'var(--cream)',
+  border: '1px solid rgba(252,248,237,0.22)', fontFamily: 'inherit', outline: 'none', borderRadius: 12
+};
+
+function Contact() {
+  const [form, setForm] = useState({ name: '', phone: '', email: '', matter: '', urgency: '', message: '' });
+  const [submitted, setSubmitted] = useState(false);
+  const update = (k, v) => setForm(f => ({ ...f, [k]: v }));
+  const onSubmit = (e) => { e.preventDefault(); setSubmitted(true); setTimeout(()=>{const el=document.getElementById('contact'); if(el)el.scrollIntoView({behavior:'smooth',block:'start'});},80); };
+  return (
+    <section id="contact" style={{
+      padding: 'clamp(80px, 9vw, 140px) 0',
+      background: 'linear-gradient(180deg, rgba(13,31,20,0.82) 0%, rgba(13,31,20,0.92) 100%), url("assets/portrait-bg.jpg") center/cover no-repeat, var(--ink)',
+      color: 'var(--cream)', position: 'relative', overflow: 'hidden'
+    }}>
+      <div aria-hidden style={{ position: 'absolute', bottom: -150, right: -150, width: 500, height: 500, background: 'radial-gradient(circle, rgba(230,185,74,0.18) 0%, transparent 65%)' }} />
+      <Container narrow style={{ position: 'relative' }}>
+        <div className="reveal" style={{ marginBottom: 48, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20 }}>
+          <Eyebrow light>Intake</Eyebrow>
+          <Display light>
+            Begin your <em style={{ color: 'var(--gold-bright)', fontWeight: 400 }}>case.</em>
+          </Display>
+          <p className="serif" style={{ fontSize: 'clamp(17px, 1.5vw, 21px)', fontStyle: 'italic', lineHeight: 1.5, color: 'rgba(252,248,237,0.82)', maxWidth: '56ch', margin: 0 }}>
+            Every matter begins with a brief conversation. There is no fee to speak with the firm, and no obligation from the inquiry. We respond to every intake within two business days.
+          </p>
+        </div>
+        {!submitted ? (
+          <form onSubmit={onSubmit} className="reveal" style={{ borderRadius: 28, padding: 'clamp(28px, 3.5vw, 48px)', display: 'grid', gap: 22, gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', background: 'rgba(252,248,237,0.04)', border: '1px solid rgba(252,248,237,0.12)' }}>
+            <div><FldLabel>Full Name</FldLabel><input required value={form.name} onChange={e=>update('name',e.target.value)} style={cFld} /></div>
+            <div><FldLabel>Phone</FldLabel><input required type="tel" value={form.phone} onChange={e=>update('phone',e.target.value)} style={cFld} /></div>
+            <div style={{ gridColumn: '1 / -1' }}><FldLabel>Email</FldLabel><input required type="email" value={form.email} onChange={e=>update('email',e.target.value)} style={cFld} /></div>
+            <div><FldLabel>Matter Type</FldLabel><select required value={form.matter} onChange={e=>update('matter',e.target.value)} style={cFld}><option value="">— select —</option>{MATTER_TYPES.map(m=><option key={m} style={{background:'var(--ink)'}}>{m}</option>)}</select></div>
+            <div><FldLabel>Urgency</FldLabel><select required value={form.urgency} onChange={e=>update('urgency',e.target.value)} style={cFld}><option value="">— select —</option>{URGENCY.map(u=><option key={u} style={{background:'var(--ink)'}}>{u}</option>)}</select></div>
+            <div style={{ gridColumn: '1 / -1' }}><FldLabel optional>Message</FldLabel><textarea value={form.message} onChange={e=>update('message',e.target.value)} rows={5} style={{...cFld, resize:'vertical', minHeight:120}} /></div>
+            <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end' }}><Btn type="submit" variant="gold" size="md">Submit Intake</Btn></div>
+          </form>
+        ) : (
+          <div style={{ borderRadius: 28, padding: 'clamp(40px, 5vw, 64px)', background: 'rgba(252,248,237,0.04)', border: '1px solid var(--gold)', textAlign: 'center' }}>
+            <Pill tone="cream">Intake Received</Pill>
+            <h3 className="display" style={{ fontSize: 'clamp(32px, 4vw, 48px)', margin: '24px 0 24px 0', fontWeight: 500, fontStyle: 'italic', color: 'var(--gold-bright)', letterSpacing: '-0.02em' }}>Thank you.</h3>
+            <p style={{ fontSize: 17, lineHeight: 1.7, color: 'rgba(252,248,237,0.9)', maxWidth: '52ch', margin: '0 auto', fontFamily: "'Fraunces', serif" }}>
+              Your matter has reached the firm. A member of our intake team will review the record and respond within two business days. If your matter is time-sensitive — an auction scheduled within the next fourteen days — please also call <span className="mono" style={{ color: 'var(--gold-bright)', letterSpacing: '0.06em' }}>225 · 555 · 0199</span>.
+            </p>
+          </div>
+        )}
+      </Container>
+    </section>
+  );
+}
+
+// ─── Final CTA ──────────────────────────────────────────────────────────
+function FinalCTA() {
+  return (
+    <section style={{ padding: 'clamp(80px, 10vw, 160px) 0', background: 'var(--gold)', color: 'var(--ink)', position: 'relative', overflow: 'hidden' }}>
+      <div aria-hidden className="display" style={{ position: 'absolute', top: '-15%', right: '-5%', fontSize: 'clamp(280px, 36vw, 600px)', fontStyle: 'italic', color: 'rgba(13,31,20,0.08)', lineHeight: 0.9, fontWeight: 400, pointerEvents: 'none' }}>✦</div>
+      <Container narrow style={{ position: 'relative' }}>
+        <div className="reveal" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 28 }}>
+          <Pill tone="forest">The Final Word</Pill>
+          <h2 className="display" style={{ fontSize: 'clamp(56px, 8vw, 128px)', margin: 0, fontWeight: 400, lineHeight: 0.9, letterSpacing: '-0.035em', textWrap: 'balance' }}>
+            Begin your case <em style={{ color: 'var(--forest-deep)', fontWeight: 400 }}>today.</em>
+          </h2>
+          <p className="serif" style={{ fontSize: 'clamp(18px, 1.8vw, 24px)', fontStyle: 'italic', lineHeight: 1.5, color: 'var(--ink-soft)', maxWidth: '50ch', margin: 0 }}>
+            The work is older than any of us. If the county holds money that was yours, or the auctioneer's notice is on the door — the firm is ready to answer.
+          </p>
+          <Btn href="#contact" variant="primary" size="lg">Submit an Intake</Btn>
+        </div>
+      </Container>
+    </section>
+  );
+}
+
+// ─── Footer ─────────────────────────────────────────────────────────────
+function FooterCol({ title, items }) {
+  return (
+    <div>
+      <div style={{ fontSize: 10, letterSpacing: '0.36em', textTransform: 'uppercase', color: 'var(--gold)', fontWeight: 700, paddingBottom: 14, borderBottom: '1px solid rgba(252,248,237,0.18)' }}>{title}</div>
+      <ul style={{ listStyle: 'none', margin: '18px 0 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {items.map(it => (
+          <li key={it.l}><a href={it.href} style={{ fontSize: 14, color: 'rgba(252,248,237,0.82)', textDecoration: 'none' }} onMouseEnter={e=>e.currentTarget.style.color='var(--gold-bright)'} onMouseLeave={e=>e.currentTarget.style.color='rgba(252,248,237,0.82)'}>{it.l}</a></li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Footer() {
+  return (
+    <footer style={{ background: 'var(--forest-deep)', color: 'var(--cream)', paddingTop: 80 }}>
+      <Container>
+        <div style={{ display: 'grid', gap: 48, gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', paddingBottom: 56 }}>
+          <div>
+            <img src="assets/crest-clean.png" alt="" style={{ height: 64, width: 'auto', marginBottom: 18, filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.5))' }} />
+            <div className="display" style={{ fontSize: 24, fontWeight: 500, color: 'var(--cream)', letterSpacing: '-0.01em' }}>The Sherwood Group</div>
+            <div className="display" style={{ fontSize: 17, fontStyle: 'italic', color: 'var(--gold-bright)', marginTop: 12, letterSpacing: '0.02em' }}>« Stabilitas et Spes »</div>
+            <div style={{ fontSize: 13, color: 'rgba(252,248,237,0.7)', marginTop: 14, lineHeight: 1.6 }}>Housing justice, restored. Since 2021.</div>
+          </div>
+          <FooterCol title="Our Chambers" items={[
+            { l: 'I. Sherwood Recovery', href: '#chamber1' },
+            { l: 'II. Sherwood Transitions', href: '#chamber2' },
+            { l: 'III. Sherwood Commons', href: '#chamber3' }
+          ]} />
+          <FooterCol title="Resources" items={[
+            { l: 'The Doctrine', href: '#about' },
+            { l: 'Four Principles', href: '#about' },
+            { l: 'Eligibility', href: '#eligibility' },
+            { l: 'Fee Structure', href: '#chamber1' },
+            { l: 'Frequently Asked', href: '#contact' }
+          ]} />
+          <div>
+            <div style={{ fontSize: 10, letterSpacing: '0.36em', textTransform: 'uppercase', color: 'var(--gold)', fontWeight: 700, paddingBottom: 14, borderBottom: '1px solid rgba(252,248,237,0.18)' }}>Offices</div>
+            <div style={{ marginTop: 18 }}>
+              <div style={{ fontSize: 10, letterSpacing: '0.3em', textTransform: 'uppercase', color: 'var(--gold-deep)', fontWeight: 600, marginBottom: 6 }}>Principal Office</div>
+              <div style={{ fontSize: 14, color: 'rgba(252,248,237,0.85)' }}>Baton Rouge, Louisiana</div>
+              <div className="mono" style={{ fontSize: 13, color: 'var(--gold-bright)', marginTop: 4 }}>225 · 555 · 0199</div>
+              <div style={{ fontSize: 10, letterSpacing: '0.3em', textTransform: 'uppercase', color: 'var(--gold-deep)', fontWeight: 600, marginTop: 18, marginBottom: 6 }}>Regional Offices</div>
+              <div style={{ fontSize: 14, color: 'rgba(252,248,237,0.85)', lineHeight: 1.7 }}>New Orleans · Jackson<br />Mobile · Houston</div>
+            </div>
+          </div>
+        </div>
+        <div style={{ paddingTop: 36, paddingBottom: 36, borderTop: '1px solid rgba(252,248,237,0.18)', fontSize: 12.5, lineHeight: 1.7, color: 'rgba(252,248,237,0.55)', maxWidth: '90ch' }}>
+          The Sherwood Group is a real estate and tax-surplus recovery firm. It is not a law firm and does not provide legal advice. In surplus matters, claim filings are prepared and submitted by licensed attorneys associated with the firm; the firm's role is limited to representation and filing on behalf of the client. In pre-foreclosure matters, the firm acts as principal — assuming notes or arranging expedited sales — not as counsel to the household. In housing matters, the firm is the landlord; we do not adjudicate voucher disputes or provide tenant legal services.
+        </div>
+        <div style={{ paddingTop: 24, paddingBottom: 32, borderTop: '1px solid rgba(252,248,237,0.18)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, fontSize: 11, color: 'rgba(252,248,237,0.5)' }}>
+          <div style={{ letterSpacing: '0.18em' }}>© MMXXI–MMXXVI · The Sherwood Group · All rights reserved.</div>
+          <div className="display" style={{ fontSize: 16, fontStyle: 'italic', color: 'var(--gold)' }}>Stabilitas et Spes.</div>
+        </div>
+      </Container>
+    </footer>
+  );
+}
+
+// ─── App ──────────────────────────────────────────────────────────────
+function App() {
+  useEffect(() => {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); }), { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+  return (
+    <>
+      <AnnouncementBar />
+      <Nav />
+      <Hero />
+      <Marquee tone="dark" items={[
+        'Housing Justice, Restored',
+        'Stabilitas et Spes',
+        'Surplus Recovered, Standing Restored',
+        'Est. MMXXI · Baton Rouge'
+      ]} />
+      <ThreeChambers />
+      <ByTheNumbers />
+      <DoctrineQuote />
+      <AboutPreview />
+      <ChamberOne />
+      <ChamberTwo />
+      <ChamberThree />
+      <Eligibility />
+      <Contact />
+      <FinalCTA />
+      <Footer />
+    </>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
