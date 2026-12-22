@@ -888,24 +888,28 @@ function Syndicates() {
         color: 'rgba(252,248,237,0.06)', fontStyle: 'italic', lineHeight: 0.85, fontWeight: 400, pointerEvents: 'none'
       }}>IV</div>
       <Container style={{ position: 'relative' }}>
-        <div className="reveal" style={{ marginBottom: 56, display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: 'clamp(40px, 5vw, 80px)', alignItems: 'end' }} className="synd-head">
+        <div className="reveal" style={{ display: 'flex', justifyContent: 'center', marginBottom: 32 }}>
+          <img src="assets/sherwood-syndications-logo.webp" alt="Sherwood Syndications — Sherwood × Audaz Joint Partnership"
+               style={{ width: 'min(100%, 420px)', height: 'auto', filter: 'drop-shadow(0 24px 48px rgba(0,0,0,0.45))' }} />
+        </div>
+        <div className="reveal synd-head" style={{ marginBottom: 56, display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: 'clamp(40px, 5vw, 80px)', alignItems: 'end' }}>
           <div>
             <Pill tone="cream">Pillar IV · Sherwood Syndicates</Pill>
             <Display light style={{ marginTop: 24 }}>
               Buildings bought. <em style={{ color: 'var(--gold-bright)', fontWeight: 500, fontStyle: 'italic' }}>Doors reopened.</em>
             </Display>
             <p className="serif" style={{ fontSize: 'clamp(17px, 1.5vw, 21px)', fontStyle: 'italic', lineHeight: 1.5, color: 'rgba(252,248,237,0.82)', marginTop: 22, maxWidth: '58ch' }}>
-              In partnership with Audaz, we syndicate the acquisition and rehabilitation of multifamily real estate — and we fill the units we restore with HUD-voucher households already waiting for them.
+              In partnership with Audaz Asset &amp; Business Management, we syndicate the acquisition and rehabilitation of multifamily real estate — and we fill the units we restore with HUD-voucher households already waiting for them.
             </p>
           </div>
           <div style={{ padding: 'clamp(24px, 3vw, 36px)', border: '1px solid rgba(252,248,237,0.18)', borderRadius: 12, background: 'rgba(252,250,244,0.03)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14 }}>
-              <div style={{ width: 44, height: 44, borderRadius: 4, background: 'var(--gold)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
-                <span className="display" style={{ fontSize: 22, color: 'var(--spruce)', fontWeight: 700, fontStyle: 'italic' }}>A</span>
-              </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 18, marginBottom: 16 }}>
+              <img src="assets/audaz-logo.webp" alt="Audaz Asset &amp; Business Management"
+                   style={{ width: 86, height: 86, objectFit: 'contain', flexShrink: 0 }} />
               <div>
                 <div style={{ fontSize: 10, letterSpacing: '0.3em', textTransform: 'uppercase', color: 'var(--gold-bright)', fontWeight: 700 }}>In Partnership With</div>
-                <div className="display" style={{ fontSize: 24, color: 'var(--cream)', fontWeight: 600, letterSpacing: '-0.012em' }}>Audaz</div>
+                <div className="display" style={{ fontSize: 26, color: 'var(--cream)', fontWeight: 600, letterSpacing: '-0.012em', marginTop: 2 }}>Audaz</div>
+                <div style={{ fontSize: 10, letterSpacing: '0.24em', textTransform: 'uppercase', color: 'var(--bronze)', fontWeight: 600, marginTop: 4 }}>Asset &amp; Business Management</div>
               </div>
             </div>
             <p style={{ fontSize: 14.5, lineHeight: 1.7, color: 'rgba(252,248,237,0.8)', margin: 0 }}>
